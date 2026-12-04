@@ -32,7 +32,7 @@ Every result carries a `Band` for simple routing:
 | --- | --- | --- |
 | `Safe` | valid, alias | send |
 | `Avoid` | invalid, spamtrap, disposable, blacklisted, complainer, spambot, inbox_full | remove |
-| `Judgement` | catch_all, unknown, role and others | your call |
+| `Judgement` | catch_all, unknown, risky_legacy, role and others | your call |
 
 The band comes from the API. If a response has none, it is derived from the status.
 

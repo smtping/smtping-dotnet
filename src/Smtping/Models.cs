@@ -38,7 +38,7 @@ public enum Band
     Safe,
     /// <summary>invalid, spamtrap, disposable, blacklisted, complainer, spambot, inbox_full: remove.</summary>
     Avoid,
-    /// <summary>catch_all, unknown, role and others: your call.</summary>
+    /// <summary>catch_all, unknown, risky_legacy, role and others: your call.</summary>
     Judgement,
 }
 
