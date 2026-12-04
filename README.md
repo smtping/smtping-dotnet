@@ -30,7 +30,7 @@ Every result carries a `Band` for simple routing:
 
 | Band | statuses | action |
 | --- | --- | --- |
-| `Safe` | valid, alias | send |
+| `Safe` | valid, valid_catchall, alias | send |
 | `Avoid` | invalid, spamtrap, disposable, blacklisted, complainer, spambot, inbox_full | remove |
 | `Judgement` | catch_all, unknown, risky_legacy, role and others | your call |
 

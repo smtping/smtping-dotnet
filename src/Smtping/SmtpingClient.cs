@@ -29,7 +29,7 @@ public sealed class SmtpingClient : IDisposable
     };
 
     static readonly Regex EmailRe = new(@"^[^@\s]+@[^@\s]+\.[^@\s]+$", RegexOptions.Compiled);
-    static readonly string[] SafeStatuses = { "valid", "alias" };
+    static readonly string[] SafeStatuses = { "valid", "alias", "valid_catchall" };
     static readonly string[] AvoidStatuses = { "invalid", "spamtrap", "disposable", "blacklisted", "complainer", "spambot", "inbox_full", "no_reply" };
     static readonly Random Jitter = new();
 
