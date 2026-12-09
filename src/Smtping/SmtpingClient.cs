@@ -108,6 +108,29 @@ public sealed class SmtpingClient : IDisposable
         return SendAsync<CheckBatchResult>(HttpMethod.Post, "/checks/" + t + "/batch", new { emails = list }, cancellationToken);
     }
 
+    /// <summary>
+    /// Offline check: threat lists and earlier verdicts only, no SMTP connection.
+    /// 1 credit for a reject or a history verdict, 0 for unknown. Needs 1 available credit.
+    /// </summary>
+    public Task<OfflineResult> VerifyOfflineAsync(string email, CancellationToken ct = default)
+    {
+        var e = (email ?? "").Trim();
+        if (e.Length == 0) throw new ValidationException("Email is required", 0, null);
+        return SendAsync<OfflineResult>(HttpMethod.Post, "/verify/offline", new { email = e }, ct);
+    }
+
+    /// <summary>
+    /// Catch-all check for a domain. Pass a domain, or an address (only its domain is checked).
+    /// 1 credit for a new answer, 0 when cached or unknown.
+    /// </summary>
+    public Task<CatchallResult> CheckCatchallAsync(string domainOrEmail, CancellationToken ct = default)
+    {
+        var v = (domainOrEmail ?? "").Trim();
+        if (v.Length == 0) throw new ValidationException("Domain or email is required", 0, null);
+        object body = v.Contains("@") ? new { email = v } : new { domain = v };
+        return SendAsync<CatchallResult>(HttpMethod.Post, "/checks/catchall", body, ct);
+    }
+
     /// <summary>Remaining credit balance.</summary>
     public Task<Credits> CreditsAsync(CancellationToken cancellationToken = default) =>
         SendAsync<Credits>(HttpMethod.Get, "/credits", null, cancellationToken);

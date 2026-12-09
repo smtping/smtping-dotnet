@@ -103,6 +103,62 @@ public sealed class CheckResult
     public Dictionary<string, JsonElement>? Extra { get; set; }
 }
 
+/// <summary>Result of <see cref="SmtpingClient.VerifyOfflineAsync"/>.</summary>
+public sealed class OfflineResult
+{
+    [JsonPropertyName("email")]
+    public string Email { get; set; } = "";
+    [JsonPropertyName("domain")]
+    public string? Domain { get; set; }
+    /// <summary>"reject", a verdict of an earlier full verification (valid, alias, invalid, catchall, valid_catchall, inbox_full), or "unknown".</summary>
+    [JsonPropertyName("status")]
+    public string Status { get; set; } = "";
+    /// <summary>Empty unless <see cref="Status"/> is "reject". Ordered: syntax, no_mx, spamtrap, complainer, blacklisted, spambot, disposable, typo, role.</summary>
+    [JsonPropertyName("reasons")]
+    public List<string> Reasons { get; set; } = new();
+    /// <summary>"lists", "history" or null.</summary>
+    [JsonPropertyName("source")]
+    public string? Source { get; set; }
+    /// <summary>Set only when <see cref="Source"/> is "history".</summary>
+    [JsonPropertyName("verifiedAt")]
+    public DateTimeOffset? VerifiedAt { get; set; }
+    [JsonPropertyName("creditsCharged")]
+    public long? CreditsCharged { get; set; }
+    [JsonPropertyName("remainingCredits")]
+    public long? RemainingCredits { get; set; }
+
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? Extra { get; set; }
+}
+
+/// <summary>Result of <see cref="SmtpingClient.CheckCatchallAsync"/>.</summary>
+public sealed class CatchallResult
+{
+    [JsonPropertyName("domain")]
+    public string Domain { get; set; } = "";
+    /// <summary>Always "catchall".</summary>
+    [JsonPropertyName("check")]
+    public string Check { get; set; } = "";
+    /// <summary>"catchall", "not_catchall" or "unknown".</summary>
+    [JsonPropertyName("result")]
+    public string Result { get; set; } = "";
+    /// <summary>True only when <see cref="Result"/> is "catchall".</summary>
+    [JsonPropertyName("matched")]
+    public bool Matched { get; set; }
+    /// <summary>"smtp-probe" or "cache".</summary>
+    [JsonPropertyName("source")]
+    public string? Source { get; set; }
+    [JsonPropertyName("checkedAt")]
+    public DateTimeOffset? CheckedAt { get; set; }
+    [JsonPropertyName("creditsCharged")]
+    public long? CreditsCharged { get; set; }
+    [JsonPropertyName("remainingCredits")]
+    public long? RemainingCredits { get; set; }
+
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? Extra { get; set; }
+}
+
 public sealed class CheckBatchResult
 {
     public string Check { get; set; } = "";
