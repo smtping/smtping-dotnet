@@ -71,6 +71,33 @@ Console.WriteLine($"{trap.Matched} {trap.Source}");
 var batch = await smtping.CheckBatchAsync(CheckType.Disposable, emails);
 ```
 
+## Offline check
+
+Threat lists and earlier verdicts only, without an SMTP connection:
+
+```csharp
+var o = await smtping.VerifyOfflineAsync("jane@example.com");
+Console.WriteLine($"{o.Status} {string.Join(",", o.Reasons)} {o.Source} {o.VerifiedAt}");
+// reject spamtrap,role lists
+```
+
+`Status` is `reject` (with ordered `Reasons`), a verdict from an earlier full verification (`Source` is `history`, with `VerifiedAt`), or `unknown`.
+
+Credits: 1 for a reject or a history verdict, 0 for unknown. The call needs 1 available credit.
+
+## Catch-all check
+
+Pass a domain, or an address (only its domain is checked):
+
+```csharp
+var c = await smtping.CheckCatchallAsync("example.com"); // or "jane@example.com"
+Console.WriteLine($"{c.Result} {c.Matched} {c.Source}"); // catchall True smtp-probe
+```
+
+`Result` is `catchall`, `not_catchall` or `unknown`. `Source` is `smtp-probe` or `cache`.
+
+Credits: 1 for a new answer, 0 when the answer comes from the cache or is unknown.
+
 ## Credits
 
 ```csharp
