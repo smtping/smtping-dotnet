@@ -33,6 +33,22 @@ public sealed class BulkClient
         return job;
     }
 
+    /// <summary>
+    /// List the account's bulk jobs from every source (dashboard, API, integrations), newest first.
+    /// <paramref name="status"/> is optional: use the <see cref="BulkJobStatus"/> constants. <paramref name="pageSize"/> goes from 1 to 100.
+    /// </summary>
+    public Task<BulkJobList> ListAsync(string? status = null, int page = 1, int pageSize = 20, CancellationToken cancellationToken = default)
+    {
+        if (page < 1) throw new ValidationException("page starts at 1", 0, null);
+        if (pageSize < 1 || pageSize > 100) throw new ValidationException("pageSize goes from 1 to 100", 0, null);
+        var query = new List<string>();
+        var s = (status ?? "").Trim();
+        if (s.Length > 0) query.Add("status=" + Uri.EscapeDataString(s));
+        query.Add("page=" + page);
+        query.Add("pageSize=" + pageSize);
+        return _client.SendAsync<BulkJobList>(HttpMethod.Get, "/verify/bulk?" + string.Join("&", query), null, cancellationToken);
+    }
+
     public async Task<IReadOnlyList<VerifyResult>> ResultsAsync(string jobId, CancellationToken cancellationToken = default)
     {
         var el = await _client.RequestAsync(HttpMethod.Get, "/verify/bulk/" + Uri.EscapeDataString(jobId) + "/result", null, cancellationToken).ConfigureAwait(false);

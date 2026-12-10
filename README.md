@@ -60,6 +60,26 @@ var sendable = all.Where(x => x.Band == Band.Safe).ToList();
 
 Check a job later with `Bulk.GetAsync(jobId)` and `Bulk.ResultsAsync(jobId)`.
 
+## Bulk progress / list jobs
+
+Find a running list without its job id, then see how far along it is:
+
+```csharp
+var page = await smtping.ListBulkJobsAsync(BulkJobStatus.Running); // or smtping.Bulk.ListAsync(...)
+foreach (var j in page.Items)
+    Console.WriteLine($"{j.JobId} {j.Source} {j.FileName} {j.ProcessedEmails}/{j.TotalEmails}, {j.RemainingEmails} left");
+
+var job = await smtping.Bulk.GetAsync(page.Items[0].JobId);
+Console.WriteLine($"{job.Status} {job.ProcessedEmails}/{job.TotalEmails} queue {job.QueuePosition}");
+```
+
+The list holds every job of the account, newest first, from the dashboard, the API and the integrations (`Source`).
+Filter with `BulkJobStatus.Running`, `Queued`, `Succeeded` or `Failed`, or pass no status for all.
+Pages start at 1, `pageSize` goes from 1 to 100 (default 20). `Page`, `TotalCount` and `TotalPages` come with every page.
+
+`QueuePosition` is set only while a job is queued (1 is next to start). `TotalEmails` and `RemainingEmails` are null for older jobs.
+While a job runs, the `summary` object in `job.Extra` holds the counts so far. List items have no summary.
+
 ## Threat list checks
 
 ```csharp
