@@ -191,7 +191,7 @@ public sealed class Credits
 public sealed class BulkJob
 {
     public string JobId { get; set; } = "";
-    /// <summary>Queued, Ready, Processing, Succeeded, Failed or Cancelled.</summary>
+    /// <summary>Preparing (waiting to start), Paused, Processing, Succeeded or Failed.</summary>
     public string Status { get; set; } = "";
     /// <summary>Distinct addresses in the job. Null for older jobs.</summary>
     public int? TotalEmails { get; set; }
@@ -199,7 +199,7 @@ public sealed class BulkJob
     public int? ProcessedEmails { get; set; }
     /// <summary>Total minus processed, never negative, 0 once Succeeded. Null when the total is unknown.</summary>
     public int? RemainingEmails { get; set; }
-    /// <summary>1 means next to start. Only set while Queued.</summary>
+    /// <summary>1 means next to start. Only set while Preparing.</summary>
     public int? QueuePosition { get; set; }
     /// <summary>True once a cancel took effect (stopping, or ended on it). False for a job that finished in full.</summary>
     public bool Cancelled { get; set; }
@@ -231,13 +231,14 @@ public sealed class BulkJobList
 public sealed class BulkJobListItem
 {
     public string JobId { get; set; } = "";
-    /// <summary>Queued, Ready, Processing, Succeeded, Failed or Cancelled.</summary>
+    /// <summary>Preparing (waiting to start), Paused, Processing, Succeeded or Failed.</summary>
     public string Status { get; set; } = "";
     /// <summary>0 to 100.</summary>
     public int? Progress { get; set; }
     public int? ProcessedEmails { get; set; }
     public int? TotalEmails { get; set; }
     public int? RemainingEmails { get; set; }
+    /// <summary>1 means next to start. Only set while Preparing.</summary>
     public int? QueuePosition { get; set; }
     /// <summary>True once a cancel took effect (stopping, or ended on it). False for a job that finished in full.</summary>
     public bool Cancelled { get; set; }
@@ -256,7 +257,7 @@ public sealed class BulkJobListItem
 public sealed class BulkCancelResult
 {
     public string JobId { get; set; } = "";
-    /// <summary>Failed for a job that never started; Queued or Processing while a running job stops.</summary>
+    /// <summary>Failed for a job that never started; Preparing or Processing while a running job stops.</summary>
     public string Status { get; set; } = "";
     public bool Cancelled { get; set; }
     public string? Message { get; set; }
@@ -269,8 +270,11 @@ public sealed class BulkCancelResult
 public static class BulkJobStatus
 {
     public const string Running = "running";
-    /// <summary>Includes jobs in the Ready state.</summary>
-    public const string Queued = "queued";
+    /// <summary>Jobs waiting to start.</summary>
+    public const string Preparing = "preparing";
     public const string Succeeded = "succeeded";
     public const string Failed = "failed";
+    /// <summary>Deprecated: use <see cref="Preparing"/>. Same meaning; it sends "preparing". The string "queued" is still accepted too.</summary>
+    [Obsolete("Use BulkJobStatus.Preparing. Same meaning.")]
+    public const string Queued = Preparing;
 }

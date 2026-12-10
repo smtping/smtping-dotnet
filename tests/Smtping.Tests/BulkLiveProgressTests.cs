@@ -31,7 +31,7 @@ public class BulkLiveProgressTests
           {"jobId":"job-1","status":"Processing","progress":40,"processedEmails":400,"totalEmails":1000,"remainingEmails":600,
            "queuePosition":null,"source":"mcp","fileName":null,"createdAt":"2026-12-10T09:00:00Z","startedAt":"2026-12-10T09:00:05Z",
            "finishedAt":null,"errorMessage":null},
-          {"jobId":"job-2","status":"Queued","progress":0,"processedEmails":0,"totalEmails":50,"remainingEmails":50,
+          {"jobId":"job-2","status":"Preparing","progress":0,"processedEmails":0,"totalEmails":50,"remainingEmails":50,
            "queuePosition":1,"source":"dashboard","fileName":"leads.csv","createdAt":"2026-12-10T09:01:00Z","startedAt":null,
            "finishedAt":null,"errorMessage":null}
         ]}
@@ -57,6 +57,26 @@ public class BulkLiveProgressTests
         Assert.Equal(HttpMethod.Get, call.Method);
         Assert.Equal("https://api.test/api/v1/verify/bulk?status=running&page=2&pageSize=10", call.Url);
         Assert.Equal("", call.Body);
+    }
+
+    [Fact]
+    public async Task List_sends_preparing()
+    {
+        var (c, h) = Client(Page);
+        await c.ListBulkJobsAsync(BulkJobStatus.Preparing);
+#pragma warning disable CS0618 // the old Queued constant must keep working
+        await c.ListBulkJobsAsync(BulkJobStatus.Queued);
+#pragma warning restore CS0618
+        Assert.All(h.Calls, call => Assert.Equal("https://api.test/api/v1/verify/bulk?status=preparing&page=1&pageSize=20", call.Url));
+        Assert.Equal(2, h.Calls.Count);
+    }
+
+    [Fact]
+    public async Task List_still_accepts_the_old_queued_value()
+    {
+        var (c, h) = Client(Page);
+        await c.Bulk.ListAsync("queued");
+        Assert.Equal("https://api.test/api/v1/verify/bulk?status=queued&page=1&pageSize=20", Assert.Single(h.Calls).Url);
     }
 
     [Theory]
@@ -119,7 +139,7 @@ public class BulkLiveProgressTests
         Assert.True(run.Extra == null || run.Extra.Count == 0);
 
         var queued = p.Items[1];
-        Assert.Equal("Queued", queued.Status);
+        Assert.Equal("Preparing", queued.Status);
         Assert.Equal(1, queued.QueuePosition);
         Assert.Equal("dashboard", queued.Source);
         Assert.Equal("leads.csv", queued.FileName);

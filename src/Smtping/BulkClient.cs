@@ -35,7 +35,7 @@ public sealed class BulkClient
 
     /// <summary>
     /// List the account's bulk jobs from every source (dashboard, API, integrations), newest first.
-    /// <paramref name="status"/> is optional: use the <see cref="BulkJobStatus"/> constants. <paramref name="pageSize"/> goes from 1 to 100.
+    /// <paramref name="status"/> is optional: use the <see cref="BulkJobStatus"/> constants (running, preparing, succeeded or failed; "queued" still works, deprecated). <paramref name="pageSize"/> goes from 1 to 100.
     /// </summary>
     public Task<BulkJobList> ListAsync(string? status = null, int page = 1, int pageSize = 20, CancellationToken cancellationToken = default)
     {
@@ -54,6 +54,7 @@ public sealed class BulkClient
     /// A running job stops at its next stop point: the addresses already checked are delivered (and charged),
     /// the rest come back as unknown (free). Calling it again returns the same answer.
     /// A finished job throws <see cref="SmtpingException"/> with Status 409 and code "already_finished" in Body.
+    /// A team member without the admin role gets <see cref="AuthenticationException"/> with Status 403 and code "team_role_forbidden" in Body.
     /// </summary>
     public async Task<BulkCancelResult> CancelAsync(string jobId, CancellationToken cancellationToken = default)
     {
