@@ -49,6 +49,21 @@ public sealed class BulkClient
         return _client.SendAsync<BulkJobList>(HttpMethod.Get, "/verify/bulk?" + string.Join("&", query), null, cancellationToken);
     }
 
+    /// <summary>
+    /// Cancel a bulk job. What is spent stays spent. A job that never started closes at once with no charge.
+    /// A running job stops at its next stop point: the addresses already checked are delivered (and charged),
+    /// the rest come back as unknown (free). Calling it again returns the same answer.
+    /// A finished job throws <see cref="SmtpingException"/> with Status 409 and code "already_finished" in Body.
+    /// </summary>
+    public async Task<BulkCancelResult> CancelAsync(string jobId, CancellationToken cancellationToken = default)
+    {
+        var id = (jobId ?? "").Trim();
+        if (id.Length == 0) throw new ValidationException("Job id is required", 0, null);
+        var r = await _client.SendAsync<BulkCancelResult>(HttpMethod.Post, "/verify/bulk/" + Uri.EscapeDataString(id) + "/cancel", null, cancellationToken).ConfigureAwait(false);
+        if (string.IsNullOrEmpty(r.JobId)) r.JobId = id;
+        return r;
+    }
+
     public async Task<IReadOnlyList<VerifyResult>> ResultsAsync(string jobId, CancellationToken cancellationToken = default)
     {
         var el = await _client.RequestAsync(HttpMethod.Get, "/verify/bulk/" + Uri.EscapeDataString(jobId) + "/result", null, cancellationToken).ConfigureAwait(false);

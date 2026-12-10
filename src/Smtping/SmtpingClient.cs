@@ -138,6 +138,10 @@ public sealed class SmtpingClient : IDisposable
     public Task<BulkJobList> ListBulkJobsAsync(string? status = null, int page = 1, int pageSize = 20, CancellationToken ct = default) =>
         Bulk.ListAsync(status, page, pageSize, ct);
 
+    /// <summary>Cancel a bulk job. Same as <see cref="BulkClient.CancelAsync"/>.</summary>
+    public Task<BulkCancelResult> CancelBulkJobAsync(string jobId, CancellationToken ct = default) =>
+        Bulk.CancelAsync(jobId, ct);
+
     /// <summary>Remaining credit balance.</summary>
     public Task<Credits> CreditsAsync(CancellationToken cancellationToken = default) =>
         SendAsync<Credits>(HttpMethod.Get, "/credits", null, cancellationToken);

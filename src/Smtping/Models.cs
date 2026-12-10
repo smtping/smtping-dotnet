@@ -201,6 +201,8 @@ public sealed class BulkJob
     public int? RemainingEmails { get; set; }
     /// <summary>1 means next to start. Only set while Queued.</summary>
     public int? QueuePosition { get; set; }
+    /// <summary>True once a cancel took effect (stopping, or ended on it). False for a job that finished in full.</summary>
+    public bool Cancelled { get; set; }
     /// <summary>Where the job came from: dashboard, api, mcp, n8n, apify, mailwizz, mautic, zapier, whmcs (open list).</summary>
     public string? Source { get; set; }
     /// <summary>Uploaded file name for dashboard jobs. Null for API jobs.</summary>
@@ -237,12 +239,27 @@ public sealed class BulkJobListItem
     public int? TotalEmails { get; set; }
     public int? RemainingEmails { get; set; }
     public int? QueuePosition { get; set; }
+    /// <summary>True once a cancel took effect (stopping, or ended on it). False for a job that finished in full.</summary>
+    public bool Cancelled { get; set; }
     public string? Source { get; set; }
     public string? FileName { get; set; }
     public DateTimeOffset? CreatedAt { get; set; }
     public DateTimeOffset? StartedAt { get; set; }
     public DateTimeOffset? FinishedAt { get; set; }
     public string? ErrorMessage { get; set; }
+
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? Extra { get; set; }
+}
+
+/// <summary>Answer of <see cref="BulkClient.CancelAsync"/>.</summary>
+public sealed class BulkCancelResult
+{
+    public string JobId { get; set; } = "";
+    /// <summary>Failed for a job that never started; Queued or Processing while a running job stops.</summary>
+    public string Status { get; set; } = "";
+    public bool Cancelled { get; set; }
+    public string? Message { get; set; }
 
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? Extra { get; set; }

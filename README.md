@@ -80,6 +80,15 @@ Pages start at 1, `pageSize` goes from 1 to 100 (default 20). `Page`, `TotalCoun
 `QueuePosition` is set only while a job is queued (1 is next to start). `TotalEmails` and `RemainingEmails` are null for older jobs.
 While a job runs, the `summary` object in `job.Extra` holds the counts so far. List items have no summary.
 
+## Cancel a bulk job
+
+```csharp
+var r = await client.CancelBulkJobAsync(jobId); // or client.Bulk.CancelAsync(jobId)
+Console.WriteLine($"{r.Status} {r.Cancelled} {r.Message}");
+```
+
+What is spent stays spent. A job that never started closes at once with no charge. A running job delivers the addresses already checked (charged) and returns the rest as unknown (free). Calling it again gives the same answer. A job that has already finished throws `SmtpingException` with `Status` 409 (`"code":"already_finished"` in `Body`). `Bulk.GetAsync` and each item of `ListBulkJobsAsync` carry `Cancelled` (false for a job that finished in full).
+
 ## Threat list checks
 
 ```csharp
