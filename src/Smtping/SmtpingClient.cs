@@ -131,6 +131,17 @@ public sealed class SmtpingClient : IDisposable
         return SendAsync<CatchallResult>(HttpMethod.Post, "/checks/catchall", body, ct);
     }
 
+    /// <summary>
+    /// List the account's bulk jobs, newest first. Same as <see cref="BulkClient.ListAsync"/>.
+    /// Finds a running list without its job id: <c>ListBulkJobsAsync(BulkJobStatus.Running)</c>.
+    /// </summary>
+    public Task<BulkJobList> ListBulkJobsAsync(string? status = null, int page = 1, int pageSize = 20, CancellationToken ct = default) =>
+        Bulk.ListAsync(status, page, pageSize, ct);
+
+    /// <summary>Cancel a bulk job. Same as <see cref="BulkClient.CancelAsync"/>.</summary>
+    public Task<BulkCancelResult> CancelBulkJobAsync(string jobId, CancellationToken ct = default) =>
+        Bulk.CancelAsync(jobId, ct);
+
     /// <summary>Remaining credit balance.</summary>
     public Task<Credits> CreditsAsync(CancellationToken cancellationToken = default) =>
         SendAsync<Credits>(HttpMethod.Get, "/credits", null, cancellationToken);

@@ -191,12 +191,90 @@ public sealed class Credits
 public sealed class BulkJob
 {
     public string JobId { get; set; } = "";
-    /// <summary>Queued, Processing, Succeeded, Failed or Cancelled.</summary>
+    /// <summary>Preparing (waiting to start), Paused, Processing, Succeeded or Failed.</summary>
     public string Status { get; set; } = "";
+    /// <summary>Distinct addresses in the job. Null for older jobs.</summary>
     public int? TotalEmails { get; set; }
+    /// <summary>Addresses with a verdict so far. Grows while the job runs.</summary>
     public int? ProcessedEmails { get; set; }
+    /// <summary>Total minus processed, never negative, 0 once Succeeded. Null when the total is unknown.</summary>
+    public int? RemainingEmails { get; set; }
+    /// <summary>1 means next to start. Only set while Preparing.</summary>
+    public int? QueuePosition { get; set; }
+    /// <summary>True once a cancel took effect (stopping, or ended on it). False for a job that finished in full.</summary>
+    public bool Cancelled { get; set; }
+    /// <summary>Where the job came from: dashboard, api, mcp, n8n, apify, mailwizz, mautic, zapier, whmcs (open list).</summary>
+    public string? Source { get; set; }
+    /// <summary>Uploaded file name for dashboard jobs. Null for API jobs.</summary>
+    public string? FileName { get; set; }
+    public DateTimeOffset? StartedAt { get; set; }
     public string? ErrorMessage { get; set; }
 
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? Extra { get; set; }
+}
+
+/// <summary>One page of bulk jobs from <see cref="BulkClient.ListAsync"/>, newest first.</summary>
+public sealed class BulkJobList
+{
+    public int Page { get; set; }
+    public int PageSize { get; set; }
+    public int TotalCount { get; set; }
+    public int TotalPages { get; set; }
+    public List<BulkJobListItem> Items { get; set; } = new();
+
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? Extra { get; set; }
+}
+
+/// <summary>A bulk job in a list. It has no summary: call <see cref="BulkClient.GetAsync"/> for that.</summary>
+public sealed class BulkJobListItem
+{
+    public string JobId { get; set; } = "";
+    /// <summary>Preparing (waiting to start), Paused, Processing, Succeeded or Failed.</summary>
+    public string Status { get; set; } = "";
+    /// <summary>0 to 100.</summary>
+    public int? Progress { get; set; }
+    public int? ProcessedEmails { get; set; }
+    public int? TotalEmails { get; set; }
+    public int? RemainingEmails { get; set; }
+    /// <summary>1 means next to start. Only set while Preparing.</summary>
+    public int? QueuePosition { get; set; }
+    /// <summary>True once a cancel took effect (stopping, or ended on it). False for a job that finished in full.</summary>
+    public bool Cancelled { get; set; }
+    public string? Source { get; set; }
+    public string? FileName { get; set; }
+    public DateTimeOffset? CreatedAt { get; set; }
+    public DateTimeOffset? StartedAt { get; set; }
+    public DateTimeOffset? FinishedAt { get; set; }
+    public string? ErrorMessage { get; set; }
+
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? Extra { get; set; }
+}
+
+/// <summary>Answer of <see cref="BulkClient.CancelAsync"/>.</summary>
+public sealed class BulkCancelResult
+{
+    public string JobId { get; set; } = "";
+    /// <summary>Failed for a job that never started; Preparing or Processing while a running job stops.</summary>
+    public string Status { get; set; } = "";
+    public bool Cancelled { get; set; }
+    public string? Message { get; set; }
+
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? Extra { get; set; }
+}
+
+/// <summary>Status filters for <see cref="BulkClient.ListAsync"/>.</summary>
+public static class BulkJobStatus
+{
+    public const string Running = "running";
+    /// <summary>Jobs waiting to start.</summary>
+    public const string Preparing = "preparing";
+    public const string Succeeded = "succeeded";
+    public const string Failed = "failed";
+    /// <summary>Deprecated: use <see cref="Preparing"/>. Same meaning; it sends "preparing". The string "queued" is still accepted too.</summary>
+    [Obsolete("Use BulkJobStatus.Preparing. Same meaning.")]
+    public const string Queued = Preparing;
 }

@@ -33,6 +33,38 @@ public sealed class BulkClient
         return job;
     }
 
+    /// <summary>
+    /// List the account's bulk jobs from every source (dashboard, API, integrations), newest first.
+    /// <paramref name="status"/> is optional: use the <see cref="BulkJobStatus"/> constants (running, preparing, succeeded or failed; "queued" still works, deprecated). <paramref name="pageSize"/> goes from 1 to 100.
+    /// </summary>
+    public Task<BulkJobList> ListAsync(string? status = null, int page = 1, int pageSize = 20, CancellationToken cancellationToken = default)
+    {
+        if (page < 1) throw new ValidationException("page starts at 1", 0, null);
+        if (pageSize < 1 || pageSize > 100) throw new ValidationException("pageSize goes from 1 to 100", 0, null);
+        var query = new List<string>();
+        var s = (status ?? "").Trim();
+        if (s.Length > 0) query.Add("status=" + Uri.EscapeDataString(s));
+        query.Add("page=" + page);
+        query.Add("pageSize=" + pageSize);
+        return _client.SendAsync<BulkJobList>(HttpMethod.Get, "/verify/bulk?" + string.Join("&", query), null, cancellationToken);
+    }
+
+    /// <summary>
+    /// Cancel a bulk job. What is spent stays spent. A job that never started closes at once with no charge.
+    /// A running job stops at its next stop point: the addresses already checked are delivered (and charged),
+    /// the rest come back as unknown (free). Calling it again returns the same answer.
+    /// A finished job throws <see cref="SmtpingException"/> with Status 409 and code "already_finished" in Body.
+    /// A team member without the admin role gets <see cref="AuthenticationException"/> with Status 403 and code "team_role_forbidden" in Body.
+    /// </summary>
+    public async Task<BulkCancelResult> CancelAsync(string jobId, CancellationToken cancellationToken = default)
+    {
+        var id = (jobId ?? "").Trim();
+        if (id.Length == 0) throw new ValidationException("Job id is required", 0, null);
+        var r = await _client.SendAsync<BulkCancelResult>(HttpMethod.Post, "/verify/bulk/" + Uri.EscapeDataString(id) + "/cancel", null, cancellationToken).ConfigureAwait(false);
+        if (string.IsNullOrEmpty(r.JobId)) r.JobId = id;
+        return r;
+    }
+
     public async Task<IReadOnlyList<VerifyResult>> ResultsAsync(string jobId, CancellationToken cancellationToken = default)
     {
         var el = await _client.RequestAsync(HttpMethod.Get, "/verify/bulk/" + Uri.EscapeDataString(jobId) + "/result", null, cancellationToken).ConfigureAwait(false);
