@@ -40,7 +40,7 @@ public class BulkLiveProgressTests
     const string Processing = """
         {"jobId":"job-1","status":"Processing","progress":40,"processedEmails":400,"totalEmails":1000,"remainingEmails":600,
          "queuePosition":null,"source":"mcp","fileName":null,
-         "summary":{"valid":300,"invalid":50,"risky":50,"unknown":0,"avoid":50,"safe":300,"judgement":50},
+         "summary":{"valid":300,"invalid":50,"risky":50,"unknown":0,"avoid":50,"safe":300,"judgement":50,"riskyBreakdown":{"catchall":40,"riskyVerdict":10}},
          "createdAt":"2026-12-10T09:00:00Z","startedAt":"2026-12-10T09:00:05Z","finishedAt":null,"errorMessage":null}
         """;
 
@@ -57,6 +57,28 @@ public class BulkLiveProgressTests
         Assert.Equal(HttpMethod.Get, call.Method);
         Assert.Equal("https://api.test/api/v1/verify/bulk?status=running&page=2&pageSize=10", call.Url);
         Assert.Equal("", call.Body);
+    }
+
+    [Theory]
+    [InlineData("""{"email":"a@example.com","status":"risky","band":"judgement"}""", "risky", Band.Judgement)]
+    [InlineData("""{"email":"a@example.com","status":"risky"}""", "risky", Band.Judgement)]
+    [InlineData("""{"email":"a@example.com","status":"risky_legacy"}""", "risky_legacy", Band.Judgement)]
+    [InlineData("""{"email":"a@example.com","status":"a_future_status"}""", "a_future_status", Band.Judgement)]
+    public async Task Verify_keeps_the_status_and_gives_a_band(string response, string status, Band band)
+    {
+        var (c, _) = Client(response);
+        var r = await c.VerifyAsync("a@example.com");
+        Assert.Equal(status, r.Status);
+        Assert.Equal(band, r.Band);
+    }
+
+    [Fact]
+    public async Task Summary_keeps_the_risky_total_and_the_risky_verdict_apart()
+    {
+        var (c, _) = Client(Processing);
+        var summary = (await c.Bulk.GetAsync("job-1")).Extra!["summary"];
+        Assert.Equal(50, summary.GetProperty("risky").GetInt32());
+        Assert.Equal(10, summary.GetProperty("riskyBreakdown").GetProperty("riskyVerdict").GetInt32());
     }
 
     [Fact]
