@@ -64,12 +64,41 @@ public class BulkLiveProgressTests
     [InlineData("""{"email":"a@example.com","status":"risky"}""", "risky", Band.Judgement)]
     [InlineData("""{"email":"a@example.com","status":"risky_legacy"}""", "risky_legacy", Band.Judgement)]
     [InlineData("""{"email":"a@example.com","status":"a_future_status"}""", "a_future_status", Band.Judgement)]
+    [InlineData("""{"email":"a@example.com","status":"valid_catchall","band":"safe"}""", "valid_catchall", Band.Safe)] // retired, still in old lists
+    [InlineData("""{"email":"a@example.com","status":"valid_catchall"}""", "valid_catchall", Band.Safe)]
+    [InlineData("""{"email":"a@example.com","status":"valid_catchall","band":"judgement"}""", "valid_catchall", Band.Judgement)]
     public async Task Verify_keeps_the_status_and_gives_a_band(string response, string status, Band band)
     {
         var (c, _) = Client(response);
         var r = await c.VerifyAsync("a@example.com");
         Assert.Equal(status, r.Status);
         Assert.Equal(band, r.Band);
+    }
+
+    [Theory]
+    [InlineData("""{"status":"valid","catchAllDomain":"yes","catchAllResolved":true}""", "yes", true)]
+    [InlineData("""{"status":"valid","catchAllDomain":"no","catchAllResolved":false}""", "no", false)]
+    [InlineData("""{"status":"valid","catchAllDomain":null,"catchAllResolved":null}""", null, null)]
+    [InlineData("""{"status":"valid"}""", null, null)]
+    public async Task Catch_all_facts_stay_null_when_not_known(string response, string? domain, bool? resolved)
+    {
+        var (c, _) = Client(response);
+        var r = await c.VerifyAsync("a@example.com");
+        Assert.Equal(domain, r.CatchAllDomain);
+        Assert.Equal(resolved, r.CatchAllResolved);
+    }
+
+    [Theory]
+    [InlineData("""{"status":"Succeeded","summary":{"valid":300,"catchAllResolvedValid":168,"catchAllResolvedInvalid":0}}""", 168L, 0L)]
+    [InlineData("""{"status":"Processing","summary":{"valid":300,"catchAllResolvedValid":null}}""", null, null)]
+    [InlineData("""{"status":"Preparing","summary":null}""", null, null)]
+    [InlineData("""{"status":"Preparing"}""", null, null)]
+    public async Task Catch_all_resolved_counts_stay_null_when_not_known(string response, long? valid, long? invalid)
+    {
+        var (c, _) = Client(response);
+        var j = await c.Bulk.GetAsync("job-1");
+        Assert.Equal(valid, j.CatchAllResolvedValid);
+        Assert.Equal(invalid, j.CatchAllResolvedInvalid);
     }
 
     [Fact]

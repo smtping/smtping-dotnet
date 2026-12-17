@@ -38,7 +38,7 @@ public enum Band
     Safe,
     /// <summary>invalid, spamtrap, disposable, blacklisted, complainer, spambot, inbox_full: remove.</summary>
     Avoid,
-    /// <summary>catch_all, risky, risky_legacy, unknown, role and others: your call.</summary>
+    /// <summary>catchall, risky, risky_legacy, unknown, role and others: your call.</summary>
     Judgement,
 }
 
@@ -70,6 +70,10 @@ public sealed class VerifyResult
     public bool? IsFreeDomain { get; set; }
     public bool? IsRoleBasedDomain { get; set; }
     public bool? IsTypos { get; set; }
+    /// <summary>"yes", "no" or "unknown": the domain's mail server accepts every address. Null when not known (old results).</summary>
+    public string? CatchAllDomain { get; set; }
+    /// <summary>True when the domain is catch-all and the address still got a clear verdict, valid or invalid. Null when not known (old results).</summary>
+    public bool? CatchAllResolved { get; set; }
 
     /// <summary>The band as returned by the API. Use <see cref="Band"/>.</summary>
     [JsonPropertyName("band")]
@@ -111,7 +115,7 @@ public sealed class OfflineResult
     public string Email { get; set; } = "";
     [JsonPropertyName("domain")]
     public string? Domain { get; set; }
-    /// <summary>"reject", a verdict of an earlier full verification (valid, alias, invalid, catchall, valid_catchall, inbox_full), or "unknown".</summary>
+    /// <summary>"reject", a verdict of an earlier full verification (valid, alias, invalid, catchall, inbox_full), or "unknown".</summary>
     [JsonPropertyName("status")]
     public string Status { get; set; } = "";
     /// <summary>Empty unless <see cref="Status"/> is "reject". Ordered: syntax, no_mx, spamtrap, complainer, blacklisted, spambot, disposable, typo, role.</summary>
@@ -210,6 +214,17 @@ public sealed class BulkJob
     public string? FileName { get; set; }
     public DateTimeOffset? StartedAt { get; set; }
     public string? ErrorMessage { get; set; }
+
+    /// <summary>Valid addresses on catch-all domains, already part of the valid count. Null when not known (old job, or still running).</summary>
+    [JsonIgnore]
+    public long? CatchAllResolvedValid => SummaryCount("catchAllResolvedValid");
+    /// <summary>Invalid addresses on catch-all domains, already part of the invalid count. Null when not known (old job, or still running).</summary>
+    [JsonIgnore]
+    public long? CatchAllResolvedInvalid => SummaryCount("catchAllResolvedInvalid");
+
+    long? SummaryCount(string name) =>
+        Extra != null && Extra.TryGetValue("summary", out var s) && s.ValueKind == JsonValueKind.Object
+        && s.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.Number && v.TryGetInt64(out var n) ? n : null;
 
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? Extra { get; set; }
