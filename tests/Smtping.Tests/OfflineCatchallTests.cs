@@ -181,6 +181,6 @@ public class OfflineCatchallTests
     [Fact]
     public void Version_is_1_3_0()
     {
-        Assert.Equal("1.3.0", SmtpingClient.Version);
+        Assert.Equal("1.4.0", SmtpingClient.Version);
     }
 }

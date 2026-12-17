@@ -38,7 +38,7 @@ public enum Band
     Safe,
     /// <summary>invalid, spamtrap, disposable, blacklisted, complainer, spambot, inbox_full: remove.</summary>
     Avoid,
-    /// <summary>catch_all, unknown, risky_legacy, role and others: your call.</summary>
+    /// <summary>catch_all, risky, risky_legacy, unknown, role and others: your call.</summary>
     Judgement,
 }
 
@@ -63,6 +63,7 @@ public static class CheckType
 public sealed class VerifyResult
 {
     public string Email { get; set; } = "";
+    /// <summary>The status as sent by the API. risky: we checked, but nothing proves that the mailbox exists or not. unknown: we could not check this time (free). New values can appear.</summary>
     public string Status { get; set; } = "";
     public string? StatusDescription { get; set; }
     public bool? IsDisposable { get; set; }
