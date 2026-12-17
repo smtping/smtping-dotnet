@@ -29,7 +29,9 @@ public sealed class SmtpingClient : IDisposable
     };
 
     static readonly Regex EmailRe = new(@"^[^@\s]+@[^@\s]+\.[^@\s]+$", RegexOptions.Compiled);
-    static readonly string[] SafeStatuses = { "valid", "alias", "valid_catchall" };
+    static readonly string[] SafeStatuses = { "valid", "alias" };
+    // Retired status: only old lists still contain it.
+    static readonly string[] RetiredSafeStatuses = { "valid_catchall" };
     static readonly string[] AvoidStatuses = { "invalid", "spamtrap", "disposable", "blacklisted", "complainer", "spambot", "inbox_full", "no_reply" };
     static readonly Random Jitter = new();
 
@@ -150,7 +152,7 @@ public sealed class SmtpingClient : IDisposable
     public static Band GetBand(string? status)
     {
         if (status == null) return Band.Judgement;
-        if (SafeStatuses.Contains(status)) return Band.Safe;
+        if (SafeStatuses.Contains(status) || RetiredSafeStatuses.Contains(status)) return Band.Safe;
         if (AvoidStatuses.Contains(status)) return Band.Avoid;
         return Band.Judgement;
     }
