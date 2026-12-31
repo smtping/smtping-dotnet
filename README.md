@@ -4,7 +4,7 @@ Official .NET SDK for the [SMTPing](https://smtping.com) email verification API.
 
 - .NET 8+ and .NET Standard 2.0 (.NET Framework 4.6.2+, Unity, Xamarin)
 - Async methods with `CancellationToken`, typed results and exceptions
-- Automatic retries on rate limits (429) and server errors (5xx)
+- Automatic retries that never create the same list, or charge the same check, twice
 - Bulk jobs up to 100,000 addresses, with polling built in
 
 ## Install
@@ -203,7 +203,7 @@ Classes: `SmtpingException` (base, with `Status` and `Body`), `AuthenticationExc
 | `ApiKey` | `SMTPING_API_KEY` | required |
 | `BaseUrl` | `https://api.smtping.com/api/v1` | |
 | `Timeout` | 60 seconds | per request |
-| `MaxRetries` | `3` | network errors, 429, 5xx |
+| `MaxRetries` | `3` | 429 and 503; for reads also network errors and every 5xx |
 | `HttpClient` | new instance | not disposed by the SDK when you pass one |
 
 ## Command line
