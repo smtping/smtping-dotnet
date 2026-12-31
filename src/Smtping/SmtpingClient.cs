@@ -164,6 +164,9 @@ public sealed class SmtpingClient : IDisposable
     public async Task<JsonElement> RequestAsync(HttpMethod method, string path, object? body = null, CancellationToken cancellationToken = default)
     {
         var payload = body == null ? null : JsonSerializer.Serialize(body, Json);
+        // Everything but a GET can start a list or use pings: when the answer is lost nobody knows whether the API did the work,
+        // so it is sent again only when nothing was done (429, 503, or the connection never opened).
+        var read = method == HttpMethod.Get;
         for (var attempt = 0; ; attempt++)
         {
             using var req = new HttpRequestMessage(method, BaseUrl + path);
@@ -181,9 +184,11 @@ public sealed class SmtpingClient : IDisposable
             }
             catch (Exception ex) when (!cancellationToken.IsCancellationRequested && (ex is HttpRequestException || ex is OperationCanceledException))
             {
-                if (attempt < MaxRetries) { await Task.Delay(Backoff(attempt + 1), cancellationToken).ConfigureAwait(false); continue; }
-                if (ex is OperationCanceledException) throw new SmtpingTimeoutException($"Request timed out after {Timeout.TotalMilliseconds:0} ms");
-                throw new SmtpingException("Network error: " + ex.Message, 0, null, ex);
+                var safe = read || ex.InnerException is System.Net.Sockets.SocketException;
+                var unsure = safe ? "" : ". It was not sent again: the API may have received it. Check your bulk jobs or your balance first.";
+                if (safe && attempt < MaxRetries) { await Task.Delay(Backoff(attempt + 1), cancellationToken).ConfigureAwait(false); continue; }
+                if (ex is OperationCanceledException) throw new SmtpingTimeoutException($"Request timed out after {Timeout.TotalMilliseconds:0} ms{unsure}");
+                throw new SmtpingException("Network error: " + ex.Message + unsure, 0, null, ex);
             }
 
             using (res)
@@ -191,7 +196,7 @@ public sealed class SmtpingClient : IDisposable
                 var text = res.Content == null ? "" : await res.Content.ReadAsStringAsync().ConfigureAwait(false);
                 var status = (int)res.StatusCode;
                 if (res.IsSuccessStatusCode) return Parse(text);
-                if ((status == 429 || status >= 500) && attempt < MaxRetries)
+                if ((status == 429 || status == 503 || (read && status >= 500)) && attempt < MaxRetries)
                 {
                     var wait = res.Headers.RetryAfter?.Delta;
                     await Task.Delay(wait > TimeSpan.Zero ? wait.Value : Backoff(attempt + 1), cancellationToken).ConfigureAwait(false);
